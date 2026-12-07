@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kontor – deine Business-KI</title>
+<style>
+:root{--bg:#f4f4f2;--head:#fff;--line:#e2e2e0;--ink:#111;--muted:#777;--me:#111;--meink:#fff;--ai:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Helvetica,Arial,sans-serif;display:flex}
+button{font:inherit;color:inherit}
+aside{width:300px;flex:none;background:var(--head);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:20}
+.side-h{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
+.side-h svg{width:34px;height:34px;flex:none;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.side-h:hover svg{transform:rotate(120deg)}
+.side-h b{flex:1;font-weight:600}
+.newbtn{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.newbtn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.25)}.newbtn:active{transform:scale(.95)}
+.lbl{padding:14px 16px 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#list{flex:1;overflow-y:auto;padding:0 8px 12px}
+.item{display:flex;align-items:center;gap:6px;padding:10px;border-radius:10px;cursor:pointer;transition:background .2s,transform .2s;animation:slide .35s both}
+.item:hover{background:#f6f6f6;transform:translateX(3px)}.item.on{background:#ececec}
+.item .tx{flex:1;min-width:0}
+.item .ti{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .sub{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .del{background:none;border:0;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;border-radius:6px;opacity:0;transition:opacity .2s}
+.item:hover .del,.item.on .del{opacity:1}.item .del:hover{color:var(--ink);background:#ddd}
+.empty{padding:12px 10px;color:var(--muted);font-size:14px}
+main{flex:1;min-width:0;position:relative;overflow:hidden;background-image:radial-gradient(circle at 1px 1px,rgba(0,0,0,.07) 1.2px,transparent 0);background-size:22px 22px}
+#chat{position:absolute;inset:0;overflow-y:auto;padding:0 10px}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:7px;padding:128px 0 130px}
+.top,.bot{position:absolute;left:0;right:0;pointer-events:none;z-index:2}
+.top{top:0;height:130px;background:linear-gradient(var(--bg) 35%,transparent)}
+.bot{bottom:0;height:130px;background:linear-gradient(transparent,var(--bg) 70%)}
+.hub{position:absolute;top:12px;left:0;right:0;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.badge{width:62px;height:62px;position:relative;animation:float 4.5s ease-in-out infinite;filter:drop-shadow(0 10px 14px rgba(0,0,0,.28))}
+.badge svg{width:100%;height:100%;animation:spin 40s linear infinite}
+.badge::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid var(--ink);opacity:0;transform:scale(.8)}
+body.busy .badge svg{animation-duration:2.2s}
+body.busy .badge::after{animation:ring 1.4s ease-out infinite}
+.hub small{margin-top:8px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border:1px solid var(--line);padding:2px 10px;border-radius:999px;transition:color .3s}
+body.busy .hub small{color:var(--ink)}
+#menu{display:none;position:absolute;z-index:4;top:14px;left:12px;background:var(--head);border:1px solid var(--line);border-radius:14px;width:44px;height:44px;cursor:pointer;font-size:20px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+.day{align-self:center;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:12px;padding:3px 12px;border-radius:8px;margin:6px 0 10px;animation:pop .4s both}
+.msg{max-width:min(82%,620px);padding:8px 12px 6px;border-radius:16px;word-wrap:break-word;border:1px solid var(--line);animation:pop .38s cubic-bezier(.2,.9,.3,1.2) both;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.msg p{margin:0 0 .55em;white-space:pre-line}.msg p:last-of-type{margin:0}
+.meta{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:3px;font-size:11px;color:var(--muted);line-height:1}
+.me{align-self:flex-end;background:var(--me);color:var(--meink);border-color:var(--me);border-top-right-radius:4px;transform-origin:100% 100%}
+.me .meta{color:#aaa}.me .meta svg{width:16px;height:16px;color:#fff}
+.ai{align-self:flex-start;background:var(--ai);border-top-left-radius:4px;transform-origin:0 100%}
+.who{display:block;font-size:12.5px;font-weight:600;margin-bottom:2px}
+.dots{display:inline-flex;gap:4px;padding:6px 2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#999;animation:b 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+.quick{align-self:flex-start;display:flex;flex-wrap:wrap;gap:6px;max-width:min(92%,640px)}
+.quick button{background:#fff;border:1px solid var(--ink);border-radius:999px;padding:7px 13px;font-size:14px;cursor:pointer;animation:pop .4s both;transition:background .2s,color .2s,transform .15s}
+.quick button:nth-child(1){animation-delay:.25s}.quick button:nth-child(2){animation-delay:.32s}.quick button:nth-child(3){animation-delay:.39s}.quick button:nth-child(4){animation-delay:.46s}.quick button:nth-child(5){animation-delay:.53s}.quick button:nth-child(6){animation-delay:.6s}.quick button:nth-child(7){animation-delay:.67s}
+.quick button:hover{background:var(--ink);color:#fff;transform:translateY(-2px)}
+form{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 14px 16px;pointer-events:none}
+.bar{pointer-events:auto;max-width:780px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;padding:7px 7px 7px 12px;background:rgba(255,255,255,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:32px;box-shadow:0 14px 36px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.06);transition:box-shadow .25s,transform .25s,border-color .25s;animation:rise .6s cubic-bezier(.2,.9,.3,1) both}
+.bar:focus-within{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 20px 44px rgba(0,0,0,.2),0 2px 6px rgba(0,0,0,.06)}
+.mk{width:32px;height:32px;flex:none;margin-bottom:6px;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.bar:focus-within .mk{transform:rotate(60deg)}
+body.busy .mk{animation:spin 1.6s linear infinite}
+textarea{flex:1;border:0;outline:0;resize:none;background:none;color:var(--ink);font:inherit;max-height:130px;padding:10px 4px}
+#send{width:46px;height:46px;flex:none;border:0;background:var(--ink);color:#fff;cursor:pointer;display:grid;place-items:center;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);transition:transform .2s cubic-bezier(.2,.9,.3,1.4)}
+#send:hover:not(:disabled){transform:scale(1.1) rotate(8deg)}#send:active:not(:disabled){transform:scale(.92)}
+#send:disabled{opacity:.3;cursor:default}#send svg{width:21px;height:21px;margin-left:2px}
+#scrim{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ring{0%{opacity:.5;transform:scale(.85)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes b{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media (max-width:760px){
+ aside{position:fixed;inset:0 auto 0 0;width:min(86vw,320px);transform:translateX(-100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);padding-top:env(safe-area-inset-top,0px)}
+ body.open aside{transform:none;box-shadow:4px 0 24px rgba(0,0,0,.18)}
+ body.open #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:10}
+ #menu{display:block}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+<symbol id="logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#111"/><g transform="translate(24 24)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="1.9"><path id="pt" d="M0-3.5C5.5-7 5.8-15.5 0-17.5C-5.8-15.5-5.5-7 0-3.5Z"/><use href="#pt" transform="rotate(60)"/><use href="#pt" transform="rotate(120)"/><use href="#pt" transform="rotate(180)"/><use href="#pt" transform="rotate(240)"/><use href="#pt" transform="rotate(300)"/></g><path d="M0-20V20M-20 0H20" stroke-width=".9" opacity=".5"/></g></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="M2 12.5l4.2 4.2L14 8.5M9.5 16.2l1 1L19 8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<aside>
+ <div class="side-h"><svg><use href="#logo"/></svg><b>Kontor</b><button class="newbtn" id="new" type="button">+ Neuer Chat</button></div>
+ <div class="lbl">Letzte Chats</div>
+ <div id="list"></div>
+</aside>
+<div id="scrim"></div>
+<main>
+ <div id="chat"><div class="wrap" id="log"></div></div>
+ <div class="top"></div><div class="bot"></div>
+ <button id="menu" type="button" aria-label="Chats">☰</button>
+ <div class="hub"><div class="badge"><svg><use href="#logo"/></svg></div><small id="st">online · deine Business-KI</small></div>
+ <form id="f"><div class="bar"><svg class="mk"><use href="#logo"/></svg><textarea id="q" rows="1" placeholder="Frag Kontor etwas über Business…"></textarea><button id="send" type="submit" aria-label="Senden"><svg viewBox="0 0 24 24"><path d="M3.4 20.4l17.4-8.4L3.4 3.6 3.3 10l12.4 2-12.4 2z" fill="currentColor"/></svg></button></div></form>
+</main>
+<script>
+const log=document.getElementById('log'),chat=document.getElementById('chat'),q=document.getElementById('q'),send=document.getElementById('send'),st=document.getElementById('st'),list=document.getElementById('list');
+const KB=[
+['Checkliste nach der Gründung',['nach der gründung','nach gründung','direkt nach','erste schritte','checkliste','was muss ich tun','was muss ich beachten','to do','todo'],`Das solltest du direkt nach der Gründung erledigen, am besten in dieser Reihenfolge:
+
+1. Gewerbe anmelden (Freiberufler melden sich nur beim Finanzamt)
+2. Fragebogen zur steuerlichen Erfassung beim Finanzamt ausfüllen
+3. Geschäftskonto eröffnen
+4. Buchhaltung und Belegablage einrichten
+5. Krankenversicherung und Betriebshaftpflicht klären
+6. Rechnungsvorlage, Impressum und Datenschutzerklärung erstellen
+7. Preise kalkulieren und Steuerrücklagen planen
+8. Erste Kunden gewinnen
+
+Frag mich zu jedem Punkt einzeln, zum Beispiel „Wie funktioniert die Gewerbeanmeldung?“. Alles gilt für Deutschland und ist keine Rechts- oder Steuerberatung.`],
+['Gewerbeanmeldung und Freiberufler',['gewerbeanmeldung','gewerbe anmelden','gewerbeamt','gewerbeschein','freiberuf','freiberufler','ihk','handwerkskammer'],`Selbstständige Tätigkeiten sind entweder ein Gewerbe oder ein freier Beruf. Ein Gewerbe (Handel, Handwerk, Onlineshop, viele Dienstleistungen) meldest du beim Gewerbeamt deiner Stadt an. Das kostet meist etwa 20 bis 60 € und geht oft online. Das Amt informiert automatisch Finanzamt, IHK bzw. Handwerkskammer und die Berufsgenossenschaft.
+
+Freie Berufe (z. B. Ärzte, Anwälte, Architekten, Journalisten, Übersetzer) brauchen keine Gewerbeanmeldung. Sie melden sich nur beim Finanzamt und zahlen keine Gewerbesteuer.
+
+Unsicher, was du bist? Frag beim Finanzamt oder bei der IHK nach. Gewerbetreibende sind meist IHK-Mitglied, kleine Gründer sind oft in den ersten Jahren beitragsfrei.`],
+['Finanzamt und Steuernummer',['fragebogen','steuernummer','finanzamt','elster','steuerliche erfassung','steuerlichen erfassung','gewinnprognose'],`Nach der Anmeldung schickt dir das Finanzamt den „Fragebogen zur steuerlichen Erfassung“. Du füllst ihn online über ELSTER aus. Danach bekommst du deine Steuernummer, die auf deine Rechnungen gehört.
+
+Wichtig im Fragebogen: Du schätzt deinen Gewinn für das erste und zweite Jahr (Gewinnprognose). Danach setzt das Finanzamt Vorauszahlungen fest. Außerdem wählst du dort, ob du Kleinunternehmer bist.
+
+Tipp: Schätze realistisch. Zu hoch bedeutet unnötig hohe Vorauszahlungen, zu niedrig bedeutet eine Nachzahlung. Lass dir bei der ersten Prognose notfalls helfen.`],
+['Umsatzsteuer und Kleinunternehmer',['kleinunternehmer','umsatzsteuer','vorsteuer','ust','voranmeldung','mehrwertsteuer'],`Regelbesteuerung: Du weist auf Rechnungen Umsatzsteuer aus (meist 19 %, ermäßigt 7 %), führst sie ans Finanzamt ab und holst dir die Umsatzsteuer aus deinen Einkäufen als Vorsteuer zurück. Dafür gibst du Voranmeldungen ab, meist monatlich oder vierteljährlich.
+
+Kleinunternehmer: Liegst du im Vorjahr unter 25.000 € und im laufenden Jahr unter 100.000 € Umsatz (Stand 2025, Grenzen können sich ändern), berechnest du keine Umsatzsteuer. Das ist einfacher, aber du bekommst auch keine Vorsteuer zurück.
+
+Wichtig: Die Umsatzsteuer gehört nicht dir, sondern dem Finanzamt. Leg sie getrennt zurück.`],
+['Buchhaltung und Belege',['buchhaltung','buchführung','eür','einnahmen überschuss','belege','beleg','aufbewahrung','gobd'],`Du musst alle Einnahmen und Ausgaben festhalten. Einzelunternehmer und Freiberufler machen meist eine Einnahmen-Überschuss-Rechnung (EÜR): Einnahmen minus Ausgaben ergibt den Gewinn. Wer bilanzieren muss, etwa eine GmbH, nutzt die doppelte Buchführung.
+
+So geht es einfach: Jeden Beleg (Rechnung, Quittung, Kontoauszug) sofort sammeln, digital speichern und dem Monat zuordnen. Belege musst du je nach Art mehrere Jahre aufbewahren, meist 8 bis 10.
+
+Tipp: Eine Buchhaltungssoftware oder ein Steuerberater spart Zeit und verhindert Fehler.`],
+['Rechnungen schreiben',['rechnung','rechnungen','pflichtangaben','e rechnung','mahnung','zahlungsziel'],`Eine Rechnung braucht diese Pflichtangaben: Name und Anschrift von dir und dem Kunden, Steuernummer oder USt-IdNr., Rechnungsdatum, fortlaufende Rechnungsnummer, Art und Menge der Leistung, Leistungszeitpunkt, Nettobetrag, Steuersatz und Steuerbetrag (oder der Hinweis auf die Kleinunternehmerregelung) und das Zahlungsziel.
+
+E-Rechnung: Im B2B-Bereich müssen Unternehmen E-Rechnungen empfangen können. Das Ausstellen wird ab 2027/2028 schrittweise Pflicht. Prüfe den aktuellen Stand beim Finanzamt.
+
+Tipp: Schreibe Rechnungen sofort nach der Leistung, setze 7 bis 14 Tage Zahlungsziel und erinnere bei Verzug freundlich.`],
+['Geschäftskonto',['geschäftskonto','firmenkonto','bankkonto','girokonto','privat und geschäftlich','trennung'],`Trenne Geschäft und Privat von Anfang an. Ein eigenes Geschäftskonto ist bei GmbH und UG ohnehin nötig und bei Einzelunternehmern dringend zu empfehlen. So ist jede Zahlung eindeutig zuzuordnen, und Buchhaltung und Steuererklärung werden viel einfacher.
+
+Vergleiche Kontoführungsgebühr, Kosten pro Buchung, Karte und die Anbindung an Buchhaltungssoftware. Zahle private Ausgaben nie vom Geschäftskonto.`],
+['Versicherungen',['versicherung','versicherungen','betriebshaftpflicht','berufshaftpflicht','haftpflicht','absicherung','berufsunfähigkeit','cyberversicherung'],`Wichtige Versicherungen für Gründer:
+
+• Betriebs- oder Berufshaftpflicht: zahlt, wenn du Kunden oder Dritten einen Schaden verursachst. Für viele die wichtigste Police.
+• Krankenversicherung: Pflicht.
+• Berufsunfähigkeit oder Einkommensabsicherung: schützt dein Einkommen bei Krankheit.
+• Inhaltsversicherung: für Ware, Geräte, Büro.
+• Cyberversicherung: sinnvoll im Online-Geschäft.
+• Rechtsschutz: je nach Risiko.
+
+Gesetzlich Pflicht sind die Krankenversicherung und, sobald du Mitarbeiter hast, die Berufsgenossenschaft. Manche Berufe (z. B. Berater, Architekten) haben eine Pflicht-Berufshaftpflicht. Tipp: Erst Risiken klären, dann Preise vergleichen.`],
+['Krankenversicherung und Altersvorsorge',['krankenversicherung','krankenkasse','rentenversicherung','altersvorsorge','sozialversicherung','rente','rürup','berufsgenossenschaft'],`Selbstständige müssen krankenversichert sein: entweder freiwillig gesetzlich (Beitrag richtet sich nach dem Einkommen, es gibt einen Mindestbeitrag) oder privat (Beitrag richtet sich nach Alter und Gesundheit). Ein Wechsel in die private Kasse sollte gut überlegt sein, denn der Rückweg ist schwer.
+
+Die Rentenversicherung ist für die meisten Selbstständigen nicht automatisch Pflicht, für einige Berufe aber schon (z. B. Handwerker, Lehrer, Hebammen). Trotzdem solltest du selbst vorsorgen, etwa mit Fondssparplan, Rürup oder Rücklagen.
+
+Plane diese Beiträge als feste Kosten ein.`],
+['Mitarbeiter einstellen',['mitarbeiter einstellen','ersten mitarbeiter','arbeitsvertrag','minijob','betriebsnummer','angestellte','lohnabrechnung','scheinselbstständigkeit','personal einstellen'],`Bevor du jemanden einstellst: Du brauchst eine Betriebsnummer von der Bundesagentur für Arbeit, meldest den Mitarbeiter bei Krankenkasse oder Minijob-Zentrale an, führst Lohnsteuer und Sozialversicherung ab und schließt einen schriftlichen Arbeitsvertrag. Du musst mindestens den Mindestlohn zahlen und bist bei der Berufsgenossenschaft (Unfallversicherung) gemeldet.
+
+Minijobs sind einfacher, haben aber eine monatliche Verdienstgrenze, die sich nach dem Mindestlohn richtet. Prüfe aktuelle Werte.
+
+Alternative: Freelancer. Aber Vorsicht vor Scheinselbstständigkeit, wenn jemand faktisch wie ein Angestellter arbeitet. Tipp: Gib die Lohnabrechnung an einen Steuerberater oder ein Lohnbüro.`],
+['Impressum, Datenschutz und AGB',['impressum','datenschutz','dsgvo','agb','widerruf','abmahnung','cookie','website recht','onlineshop recht'],`Hast du eine Website oder verkaufst online, brauchst du:
+
+• Impressum: Name, Anschrift, E-Mail, ggf. Rechtsform, Register und USt-IdNr.
+• Datenschutzerklärung (DSGVO): welche Daten du erhebst und warum. Bei Tracking und Cookies meist mit Einwilligung.
+• Onlineshop zusätzlich: AGB, Widerrufsbelehrung und Gesamtpreise.
+
+Fehlen Pflichtangaben, drohen Abmahnungen. Tipp: Nutze seriöse Generatoren von Rechtsportalen oder lass die Texte einmal von einem Anwalt prüfen. Das ist keine Rechtsberatung.`],
+['Name, Marke und Domain schützen',['markenschutz','marke anmelden','marke schützen','dpma','domain','firmenname','name schützen','logo schützen','marke eintragen','markenanmeldung'],`Prüfe vor dem Start, ob dein Firmenname frei ist: Domain beim Domain-Anbieter, Marken in den Registern des DPMA (Deutsches Patent- und Markenamt) und der EU. Sonst drohen Abmahnungen und ein teurer Namenswechsel.
+
+Willst du Name oder Logo schützen, melde eine Marke beim DPMA an. Online kostet das ab etwa 290 € für bis zu drei Klassen, der Schutz gilt zehn Jahre und lässt sich verlängern.`],
+['Preise und Stundensatz kalkulieren',['stundensatz','preis kalkulieren','preise kalkulieren','preiskalkulation','kalkulation','honorar','was soll ich verlangen','tagessatz'],`So rechnest du deinen Stundensatz: (gewünschtes Gehalt + Fixkosten + Steuern und Vorsorge) ÷ abrechenbare Stunden.
+
+Beispiel: 3.500 € Wunschgehalt + 1.000 € Kosten + 1.000 € für Steuern und Vorsorge = 5.500 € pro Monat. Abrechnen kannst du real nur etwa 100 Stunden, denn der Rest geht für Kundensuche, Buchhaltung, Urlaub und Krankheit drauf. 5.500 ÷ 100 = 55 € pro Stunde.
+
+Vergleiche das mit dem Markt. Der häufigste Anfängerfehler sind zu niedrige Preise.`],
+['Steuerrücklage und Vorauszahlungen',['rücklage','rücklagen','vorauszahlung','vorauszahlungen','steuern zurücklegen','tagesgeld','steuerrücklage'],`Als Selbstständiger bekommst du kein Gehalt mit abgezogener Steuer. Lege deshalb von jeder Einnahme Geld für Steuern zurück. Als Orientierung hilft etwa ein Viertel bis ein Drittel des Gewinns, am besten auf einem eigenen Tagesgeldkonto.
+
+Das Finanzamt setzt außerdem Vorauszahlungen fest, meist vierteljährlich zum 10. März, 10. Juni, 10. September und 10. Dezember. Die Umsatzsteuer kommt zusätzlich: Sie gehört dem Finanzamt und nicht in dein Gehalt.`],
+['Wichtige Termine und Fristen',['frist','fristen','termine','steuererklärung','deadline','kalender'],`Die wichtigsten Termine in Deutschland:
+
+• Umsatzsteuer-Voranmeldung: meist bis zum 10. des Folgemonats bzw. nach dem Quartal
+• Einkommensteuer-Vorauszahlungen: 10.3., 10.6., 10.9., 10.12.
+• Jahressteuererklärungen (Einkommen, Umsatz, ggf. Gewerbe): in der Regel bis 31. Juli des Folgejahres, mit Steuerberater später
+
+Tipp: Trag alle Termine mit Erinnerung eine Woche vorher in den Kalender ein. Verspätungen kosten Zuschläge.`],
+['Betriebsausgaben und Absetzen',['betriebsausgaben','absetzen','absetzbar','abschreibung','gwg','fahrtkosten','steuerlich absetzen'],`Betriebsausgaben sind alle Kosten, die durch dein Geschäft entstehen. Sie senken den Gewinn und damit deine Steuer. Typisch: Material, Software, Miete, Werbung, Fortbildung, Steuerberater, Versicherungen, Arbeitsmittel.
+
+• Fahrten mit dem Privatwagen: 0,30 € pro Kilometer
+• Kleine Anschaffungen bis 800 € netto: sofort absetzbar (GWG)
+• Teurere Geräte: über die Nutzungsdauer abschreiben
+• Bewirtung: nur 70 % absetzbar
+• Homeoffice: Tagespauschale oder Arbeitszimmer, die Regeln sind genau
+
+Ohne Beleg kein Abzug. Das ist keine Steuerberatung.`],
+['Steuerberater',['steuerberater','steuerberatung'],`Ein Steuerberater lohnt sich spätestens, wenn Umsatzsteuer, Mitarbeiter oder eine GmbH ins Spiel kommen. Er übernimmt Buchhaltung, Lohn, Jahresabschluss und Steuererklärung und kennt Spartipps. Die Kosten sind sehr unterschiedlich und hängen vom Aufwand ab. Du kannst sie als Betriebsausgabe absetzen.
+
+Tipp: Frag vor dem Start nach Festpreisen, hol dir zwei Angebote ein und lass dir erklären, was genau enthalten ist. Auch Online-Steuerberatungen sind eine günstige Option.`],
+['Erste Kunden gewinnen',['erste kunden','kunden finden','kunden gewinnen','kundenakquise','akquise','neukunden','wie bekomme ich kunden'],`Die ersten Kunden kommen selten von selbst. Bewährte Wege:
+
+1. Dein Netzwerk: Sag Freunden, Bekannten und ehemaligen Kollegen konkret, was du anbietest.
+2. Eine einfache Website mit Angebot, Preisen oder Anfrageformular.
+3. Google Unternehmensprofil: kostenlos und wichtig für lokale Kunden.
+4. Profile dort, wo deine Zielgruppe ist.
+5. Empfehlungen und Bewertungen zufriedener Kunden.
+6. Direkte Ansprache per Mail oder Telefon.
+
+Tipp: Starte mit wenigen Kanälen, die du regelmäßig pflegst. Nicht überall ein bisschen.`],
+['Förderung und Beratung',['förderung','förder','zuschuss','gründungszuschuss','beratung','kfw','gründerkredit'],`Hilfe für Gründer gibt es oft kostenlos oder bezuschusst: Erstberatung bei IHK und Handwerkskammer, Gründungsberatung der Landesförderbanken und regionalen Gründerzentren, der Gründungszuschuss der Arbeitsagentur (für Menschen mit Anspruch, eine Ermessensleistung), KfW-Gründerkredite und regionale Zuschüsse.
+
+Wichtig: Förderanträge meist vor dem Start oder vor der Ausgabe stellen. Einen Überblick bietet die Gründerplattform des Bundeswirtschaftsministeriums.`],
+['Zeitmanagement und Tools',['zeitmanagement','produktiv','organisieren','tools','software','selbstorganisation','priorität'],`Als Gründer machst du viele Rollen gleichzeitig. Das hilft:
+
+• Feste Arbeitszeiten und eine Wochenplanung mit den 3 wichtigsten Aufgaben
+• Wiederkehrendes fest einplanen, z. B. Buchhaltung freitags eine Stunde
+• Einfache Tools: Kalender, Aufgabenliste, Rechnungs- und Buchhaltungsprogramm, Cloud-Speicher
+• Aufgaben, die dir nicht liegen, früh abgeben oder auslagern
+
+Tipp: Erledige zuerst, was Umsatz bringt, dann den Papierkram.`],
+['Häufige Anfängerfehler',['fehler','anfängerfehler','häufige fehler','vermeiden','worauf achten'],`Diese Fehler machen viele Gründer:
+
+1. Zu niedrige Preise
+2. Keine Rücklagen für Steuern
+3. Privat und Geschäft vermischt
+4. Belege nicht gesammelt
+5. Umsatzsteuer als eigenes Geld behandelt
+6. Keine Absicherung gegen Krankheit und Haftung
+7. Zu lange perfektionieren, statt früh mit Kunden zu testen
+8. Alles allein machen, statt Beratung und Steuerberater zu nutzen
+
+Tipp: Nutze in den ersten Monaten eine kostenlose Gründungsberatung, etwa bei der IHK.`],
+['Geschäftsmodell',['geschäftsmodell','business model','canvas','wertversprechen'],`Ein Geschäftsmodell beschreibt, wie ein Unternehmen Wert schafft und damit Geld verdient. Kernfragen: Wer sind die Kunden? Welches Problem lösen wir? Wie erreichen wir die Kunden? Womit verdienen wir (Verkauf, Abo, Provision, Werbung)?
+
+Beispiel: Netflix verkauft kein einzelnes Produkt, sondern ein Monatsabo für Streaming. Ein Hilfsmittel ist das Business Model Canvas, das alle Bausteine auf einer Seite zeigt.`],
+['Umsatz und Gewinn',['umsatz','gewinn','profit','marge','ertrag'],`Umsatz ist alles, was Kunden dir für Verkäufe zahlen. Gewinn ist das, was nach Abzug aller Kosten übrig bleibt: Gewinn = Umsatz − Kosten.
+
+Beispiel: Du verkaufst für 10.000 € und hast 7.000 € Kosten. Dann ist dein Gewinn 3.000 €, die Gewinnmarge 30 %. Hoher Umsatz heißt also nicht automatisch hoher Gewinn.`],
+['SWOT-Analyse',['swot','stärken','schwächen'],`Die SWOT-Analyse ordnet die Lage eines Unternehmens in vier Felder. Strengths (Stärken) und Weaknesses (Schwächen) betreffen das Unternehmen intern. Opportunities (Chancen) und Threats (Risiken) kommen von außen, etwa durch Markt oder Konkurrenz.
+
+Tipp: Leite aus den Feldern Maßnahmen ab, zum Beispiel Stärken nutzen, um Chancen zu ergreifen.`],
+['Businessplan',['businessplan','geschäftsplan'],`Ein Businessplan beschreibt deine Geschäftsidee und zeigt, dass sie sich rechnet. Typische Teile: Zusammenfassung, Gründerteam, Angebot, Markt und Zielgruppe, Marketing und Vertrieb, Organisation, Finanzplan (Umsatz, Kosten, Liquidität für etwa 3 Jahre) sowie Chancen und Risiken.
+
+Tipp: Der Finanzplan ist für Banken und Investoren meist der wichtigste Teil.`],
+['Break-even',['break even','breakeven','gewinnschwelle'],`Der Break-even-Punkt ist die Menge, ab der du keine Verluste mehr machst. Formel: Fixkosten ÷ (Preis − variable Kosten pro Stück).
+
+Beispiel: 6.000 € Fixkosten im Monat, Preis 50 €, variable Kosten 20 € pro Stück. Pro Stück bleiben 30 €, also liegt der Break-even bei 200 Stück. Alles darüber ist Gewinn.`],
+['Die 4 Ps (Marketing-Mix)',['4 p','4p','marketingmix','marketing mix','vier p'],`Die 4 Ps bilden den klassischen Marketing-Mix: Product (was bietest du an?), Price (was kostet es?), Place (wo und wie wird es verkauft?), Promotion (wie machst du darauf aufmerksam?).
+
+Beispiel: Ein Café wählt Spezialitätenkaffee (Product), gehobene Preise (Price), eine zentrale Lage (Place) und Instagram-Werbung (Promotion). Alle vier müssen zusammenpassen.`],
+['Marketing',['marketing','zielgruppe','positionierung','branding','werbung'],`Marketing bedeutet, die Bedürfnisse der Kunden zu verstehen und ein Angebot so zu gestalten und zu kommunizieren, dass es gekauft wird. Schritte: Zielgruppe bestimmen, Positionierung festlegen (wofür stehst du?), Kanäle wählen (Social Media, Suchmaschinen, E-Mail, Empfehlungen) und Ergebnisse messen.
+
+Tipp: Wer alle ansprechen will, erreicht meist niemanden. Starte mit einer klar definierten Zielgruppe.`],
+['Gründung und Rechtsform',['gründ','rechtsform','gmbh','ug','einzelunternehmen','gbr','selbstständig','selbststaendig'],`Bei der Gründung wählst du eine Rechtsform. Einzelunternehmen: einfach, aber du haftest mit dem Privatvermögen. GbR: für mehrere Gründer, ebenfalls persönliche Haftung. UG und GmbH: Haftung auf das Gesellschaftsvermögen begrenzt, dafür mehr Aufwand (GmbH: 25.000 € Stammkapital, UG: ab 1 €).
+
+Hinweis: Das ist eine Übersicht nach deutschem Recht, keine Rechts- oder Steuerberatung. Für die Entscheidung lohnt sich ein Gespräch mit Steuerberater oder IHK.`],
+['Bilanz',['bilanz','aktiva','passiva','vermögen'],`Die Bilanz ist eine Stichtags-Übersicht über Vermögen und Finanzierung. Aktiva (Mittelverwendung): Was besitzt das Unternehmen, etwa Maschinen, Waren, Kasse? Passiva (Mittelherkunft): Wer hat es finanziert, durch Eigenkapital oder Schulden?
+
+Beide Seiten sind immer gleich groß: Aktiva = Passiva.`],
+['Gewinn- und Verlustrechnung',['guv','gewinn und verlust','erfolgsrechnung'],`Die GuV zeigt für einen Zeitraum, zum Beispiel ein Jahr, was ein Unternehmen eingenommen und ausgegeben hat. Vereinfacht: Erträge − Aufwendungen = Jahresüberschuss (oder Fehlbetrag).
+
+Die Bilanz zeigt den Stand an einem Tag, die GuV die Entwicklung über die Zeit.`],
+['Cashflow und Liquidität',['cashflow','cash flow','liquidität','zahlungsfähigkeit','pleite','insolvenz'],`Der Cashflow ist der tatsächliche Geldzu- und -abfluss in einem Zeitraum. Liquidität heißt, dass du jederzeit deine Rechnungen bezahlen kannst. Ein Unternehmen kann Gewinn machen und trotzdem pleitegehen, wenn Kunden spät zahlen und das Geld fehlt.
+
+Tipp: Liquiditätsplan führen, Zahlungsziele kurz halten, Rücklagen aufbauen.`],
+['Kosten und Deckungsbeitrag',['fixkosten','variable kosten','kostenarten','deckungsbeitrag','kosten'],`Fixkosten fallen unabhängig von der Menge an, etwa Miete, Gehälter oder Versicherung. Variable Kosten wachsen mit der Menge, etwa Material oder Verpackung. Der Deckungsbeitrag ist Preis minus variable Kosten pro Stück. Er deckt zuerst die Fixkosten, danach entsteht Gewinn.
+
+Beispiel: Preis 50 €, variable Kosten 20 € ergeben 30 € Deckungsbeitrag pro Stück.`],
+['Kennzahlen (ROI, EBIT, KPIs)',['roi','kennzahl','rentabilität','ebit','eigenkapitalrendite','kpi','cac','clv'],`Wichtige Kennzahlen: Umsatzrendite = Gewinn ÷ Umsatz. ROI (Return on Investment) = Gewinn ÷ eingesetztes Kapital. EBIT = Gewinn vor Zinsen und Steuern. Eigenkapitalquote = Eigenkapital ÷ Gesamtkapital. Im Vertrieb nutzt man KPIs wie Kundengewinnungskosten (CAC) und Kundenwert (CLV).
+
+Beispiel: 20.000 € Gewinn bei 100.000 € Kapital ergeben einen ROI von 20 %.`],
+['Vertrieb',['vertrieb','sales','verkauf','kundengewinnung','funnel','verkaufstrichter'],`Vertrieb bringt das Produkt zum Kunden und schließt den Verkauf ab. Ein Verkaufstrichter (Funnel) hat Stufen: Aufmerksamkeit → Interesse → Entscheidung → Kauf. Auf jeder Stufe springen Interessenten ab, deshalb misst man die Abschlussquote.
+
+Tipp: Neukunden zu gewinnen ist meist deutlich teurer, als bestehende Kunden zu halten.`],
+['Strategie',['strategie','wettbewerbsvorteil','porter','five forces','wettbewerb','konkurrenz'],`Strategie legt fest, wie ein Unternehmen langfristig im Wettbewerb bestehen will. Nach Michael Porter gibt es drei Grundrichtungen: Kostenführerschaft (am günstigsten), Differenzierung (einzigartig) oder Fokussierung (eine Nische).
+
+Die Five Forces analysieren den Branchendruck: Konkurrenz, neue Anbieter, Ersatzprodukte, Macht der Kunden und Macht der Lieferanten.`],
+['Führung und Ziele',['führung','management','führungsstil','leadership','okr','smart','chef'],`Führung heißt, Menschen zu Ergebnissen zu verhelfen. Klassische Stile: autoritär (der Chef entscheidet), kooperativ (das Team wird einbezogen) und Laissez-faire (viel Freiheit). Welcher passt, hängt von Aufgabe und Team ab.
+
+Beliebte Zielmethoden: OKR (Objectives and Key Results) und SMART-Ziele (spezifisch, messbar, attraktiv, realistisch, terminiert).`],
+['Organisation',['organisation','hierarchie','abteilung','prozess','struktur'],`Die Organisation regelt, wer was macht und wer wem berichtet. Typen: Linienorganisation (klare Hierarchie), Matrix (zwei Vorgesetzte, etwa Funktion und Projekt) und agile Teams (selbstorganisiert).
+
+Kleine Firmen brauchen wenig Struktur. Mit dem Wachstum werden klare Rollen und Prozesse wichtig.`],
+['Personal und Motivation',['personal','recruiting','mitarbeiter','motivation','herzberg','einstellen'],`Personalmanagement umfasst Suchen, Auswählen, Einstellen, Entwickeln und Halten von Mitarbeitern. Nach Herzberg entsteht Motivation nicht nur durch Gehalt, sondern vor allem durch Anerkennung, Verantwortung und sinnvolle Aufgaben. Gehalt verhindert vor allem Unzufriedenheit.
+
+Tipp: Eine gute Einarbeitung und regelmäßiges Feedback helfen, Mitarbeiter zu halten.`],
+['Finanzierung',['finanzierung','kredit','investor','crowdfunding','eigenkapital','fremdkapital','venture','förder','business angel','kapital'],`Eigenkapital ist Geld der Gründer oder Investoren, Fremdkapital muss zurückgezahlt werden, zum Beispiel ein Bankkredit. Quellen: Ersparnisse, Bankdarlehen, Förderkredite (etwa KfW), Gründungszuschuss, Business Angels, Venture Capital, Crowdfunding. Investoren erhalten Firmenanteile, Banken Zinsen.
+
+Tipp: Berechne zuerst den Kapitalbedarf im Finanzplan, bevor du dich um Geld bemühst.`],
+['Steuern und Buchhaltung',['buchhaltung','steuer','umsatzsteuer','mehrwertsteuer','rechnung','gewerbesteuer','beleg'],`Wichtige Steuern für Unternehmen: Umsatzsteuer (wird auf Preise aufgeschlagen und ans Finanzamt abgeführt), Einkommensteuer (Einzelunternehmen), Körperschaftsteuer (GmbH und UG) und Gewerbesteuer. Die Buchhaltung dokumentiert alle Einnahmen und Ausgaben lückenlos, Belege müssen aufbewahrt werden.
+
+Hinweis: Das ist keine Steuerberatung. Regeln unterscheiden sich je nach Land und Situation.`],
+['Angebot, Nachfrage und Preise',['angebot und nachfrage','nachfrage','markt','preis','preisbildung','preisstrategie'],`Der Preis entsteht am Markt: Steigt die Nachfrage, steigen tendenziell die Preise. Steigt das Angebot, sinken sie. Am Gleichgewichtspreis stimmen angebotene und nachgefragte Menge überein.
+
+Unternehmen setzen Preise auf drei Arten: kostenbasiert (Kosten + Aufschlag), wettbewerbsbasiert (an der Konkurrenz orientiert) und wertbasiert (was ist es dem Kunden wert?). Die wertbasierte Variante erlaubt oft die höchsten Margen.`],
+['Startups und Lean Startup',['startup','mvp','lean','skalier','pivot','gründer'],`Ein Startup ist ein junges Unternehmen mit skalierbarem Geschäftsmodell, das stark wachsen will. Beim Lean Startup testest du mit einem MVP (Minimum Viable Product, der einfachsten brauchbaren Version) schnell, lernst aus Kundenfeedback und änderst notfalls die Richtung (Pivot).
+
+Tipp: Erst beweisen, dass Kunden zahlen wollen, dann Geld in Wachstum stecken.`],
+['Produktlebenszyklus und BCG-Matrix',['lebenszyklus','bcg','portfolio','cash cow','poor dog','question mark','star'],`Der Produktlebenszyklus hat vier Phasen: Einführung, Wachstum, Reife, Rückgang. Die BCG-Matrix ordnet Produkte nach Marktwachstum und Marktanteil: Stars (beides hoch, investieren), Cash Cows (hoher Anteil, wenig Wachstum, Geld abschöpfen), Question Marks (Wachstum, kleiner Anteil, prüfen) und Poor Dogs (beides niedrig, meist auslaufen lassen).`],
+['Wie ein Unternehmen funktioniert',['unternehmen','business','betriebswirtschaft','bwl','firma'],`Ein Unternehmen verwandelt Ressourcen (Geld, Arbeit, Wissen) in Produkte oder Dienstleistungen, die Kunden kaufen. Es muss mehr einnehmen als ausgeben, um zu bestehen. Dazu arbeiten mehrere Bereiche zusammen: Entwicklung, Produktion, Marketing und Vertrieb, Finanzen und Personal.
+
+Frag mich zu einem dieser Bereiche, zum Beispiel „Was ist Cashflow?“, oder tippe „Themen“ für die Übersicht.`]
+];
+const EXTRA={
+'Geschäftsmodell':`Vertiefung: Prüfe dein Modell mit drei Fragen. Zahlen Kunden wirklich dafür? Bleibt nach allen Kosten pro Kunde Geld übrig? Lässt sich das Ganze wiederholen, ohne dass du jedes Mal bei null anfängst? Typische Erlösmodelle sind Einmalverkauf, Abo, Provision, Lizenz, Werbung und Freemium (Basis gratis, Extras kostenpflichtig). Viele starke Modelle kombinieren zwei davon.
+
+Frag auch nach: Business Model Canvas, Startups, Preise.`,
+'Umsatz und Gewinn':`Vertiefung: Es gibt mehrere Gewinnstufen. Der Rohertrag ist Umsatz minus Wareneinsatz. Das Betriebsergebnis (EBIT) ist der Gewinn vor Zinsen und Steuern. Der Jahresüberschuss ist, was nach allen Abzügen bleibt. Achte besonders auf die Marge: Wer 100.000 € Umsatz mit 2 % Marge macht, verdient nur 2.000 €, ein kleiner Preisfehler kann daraus einen Verlust machen.
+
+Frag auch nach: Kosten, Break-even, Kennzahlen.`,
+'SWOT-Analyse':`Vertiefung: So gehst du vor. 1) Sammle je 3 bis 5 Punkte pro Feld, ehrlich und konkret („keine Stammkunden“ statt „wenig Erfahrung“). 2) Gewichte sie nach Wichtigkeit. 3) Kombiniere: Stärken + Chancen = ausbauen, Schwächen + Chancen = aufholen, Stärken + Risiken = absichern, Schwächen + Risiken = vermeiden. Eine SWOT ohne daraus abgeleitete Maßnahmen bringt wenig.
+
+Frag auch nach: Strategie, Marketing.`,
+'Businessplan':`Vertiefung: Halte ihn kurz und überprüfbar, 15 bis 25 Seiten reichen. Besonders wichtig sind die Annahmen im Finanzplan: Wie viele Kunden, zu welchem Preis, bei welchen Kosten? Schreibe sie offen auf und rechne ein vorsichtiges, ein realistisches und ein optimistisches Szenario. Für Investoren kommt oft ein Pitch Deck mit etwa 10 Folien dazu. Der Plan ist kein einmaliges Dokument, sondern wird regelmäßig angepasst.
+
+Frag auch nach: Finanzierung, Break-even, Förderung und Beratung.`,
+'Break-even':`Vertiefung: Der Break-even zeigt dir, wie riskant dein Start ist. Liegt er bei einer Menge, die du realistisch nie schaffst, musst du Preis erhöhen, Fixkosten senken oder das Modell ändern. Zeitlich gedacht: Teile die benötigte Menge durch deine geschätzten Verkäufe pro Monat, dann weißt du, wie viele Monate du bis zur Gewinnschwelle durchhalten musst. Dafür brauchst du genug Geld im Rücken.
+
+Frag auch nach: Kosten und Deckungsbeitrag, Cashflow.`,
+'Die 4 Ps (Marketing-Mix)':`Vertiefung: Bei Dienstleistungen gibt es oft 7 Ps: dazu kommen People (Menschen, die die Leistung erbringen), Process (Ablauf) und Physical Evidence (sichtbare Belege wie Website, Bewertungen, Räume). Moderne Sicht: Denke zuerst aus Kundensicht (Nutzen, Kosten, Erreichbarkeit, Kommunikation), dann erst aus Unternehmenssicht.
+
+Frag auch nach: Marketing, Preise.`,
+'Marketing':`Vertiefung: Ein einfacher Marketingplan hat fünf Schritte: Ziel (z. B. 20 Anfragen pro Monat), Zielgruppe, Botschaft (ein Satz, der den Nutzen zeigt), Kanäle und Budget, Messung. Wichtige Kennzahlen: Reichweite, Klickrate, Anfragen, Kosten pro Kunde. Teste klein, behalte, was funktioniert, und streiche den Rest. Gute Botschaften sprechen das Problem des Kunden an, nicht die eigenen Leistungen.
+
+Frag auch nach: Die 4 Ps, Erste Kunden gewinnen, Vertrieb.`,
+'Gründung und Rechtsform':`Vertiefung: Entscheidungshilfe. Alleine, wenig Risiko, schneller Start: Einzelunternehmen oder Freiberufler. Zu zweit oder mehr, ohne Haftungsbegrenzung: GbR. Haftung begrenzen, aber wenig Startkapital: UG (haftungsbeschränkt), muss jährlich ein Viertel des Gewinns als Rücklage bilden, bis 25.000 € erreicht sind. Seriöses Auftreten und Investoren: GmbH. Beachte: GmbH und UG müssen notariell gegründet, ins Handelsregister eingetragen und bilanzieren.
+
+Frag auch nach: Checkliste nach der Gründung, Gewerbeanmeldung.`,
+'Bilanz':`Vertiefung: Aktiva gliedern sich in Anlagevermögen (bleibt lange im Betrieb: Maschinen, Gebäude) und Umlaufvermögen (Waren, Forderungen, Kasse). Passiva in Eigenkapital und Fremdkapital (Schulden, Rückstellungen). Eine hohe Eigenkapitalquote bedeutet mehr Stabilität. Rechenbeispiel: Eigenkapital 40.000 €, Gesamtkapital 100.000 € ergibt 40 % Eigenkapitalquote.
+
+Frag auch nach: Gewinn- und Verlustrechnung, Kennzahlen.`,
+'Gewinn- und Verlustrechnung':`Vertiefung: Typischer Aufbau: Umsatzerlöse − Materialaufwand = Rohertrag; − Personalaufwand − sonstige Kosten − Abschreibungen = Betriebsergebnis; ± Zinsen = Ergebnis vor Steuern; − Steuern = Jahresüberschuss. Beim Kleinunternehmer ersetzt die EÜR diese Rechnung. Vergleiche die GuV mit dem Vorjahr und mit deinem Plan, so erkennst du früh, welche Kosten aus dem Ruder laufen.
+
+Frag auch nach: Bilanz, Buchhaltung und Belege.`,
+'Cashflow und Liquidität':`Vertiefung: Drei Cashflows: aus laufendem Geschäft (operativ), aus Investitionen und aus Finanzierung. Gesund ist ein positiver operativer Cashflow. Hebel für mehr Liquidität: Rechnungen schnell stellen und nachhalten, Anzahlungen verlangen, Zahlungsziele von Lieferanten ausnutzen, Lagerbestand klein halten. Faustregel: Rücklage für mindestens 3 Monate Fixkosten.
+
+Frag auch nach: Steuerrücklage, Finanzierung.`,
+'Kosten und Deckungsbeitrag':`Vertiefung: Weitere Begriffe: Einzelkosten lassen sich direkt einem Produkt zuordnen, Gemeinkosten (z. B. Miete) nicht. Bei der Preisuntergrenze zählt kurzfristig der Deckungsbeitrag: Solange der Preis die variablen Kosten deckt, bringt ein Auftrag Geld für die Fixkosten. Langfristig muss der Preis aber alle Kosten plus Gewinn decken.
+
+Frag auch nach: Break-even, Preise und Stundensatz.`,
+'Kennzahlen (ROI, EBIT, KPIs)':`Vertiefung: Wähle nur wenige Kennzahlen und prüfe sie regelmäßig. Für den Start sinnvoll: Umsatz und Gewinn pro Monat, Liquidität, Anzahl Neukunden, Kundengewinnungskosten (CAC), Kundenwert (CLV) und die Abschlussquote. Als Faustregel sollte der Kundenwert mindestens dreimal so hoch sein wie die Kosten, einen Kunden zu gewinnen.
+
+Frag auch nach: Vertrieb, Umsatz und Gewinn.`,
+'Vertrieb':`Vertiefung: Ein einfacher Vertriebsprozess: Kontakt aufnehmen, Bedarf klären, Angebot erstellen, nachfassen, Abschluss, Betreuung. Die meisten Abschlüsse scheitern am fehlenden Nachfassen. Notiere jeden Kontakt (Tabelle oder einfaches CRM) und plane feste Nachfass-Termine. Eine hilfreiche Frage im Gespräch: „Was wäre für Sie das ideale Ergebnis?“
+
+Frag auch nach: Erste Kunden gewinnen, Marketing.`,
+'Strategie':`Vertiefung: Eine gute Strategie bedeutet auch, Dinge zu lassen. Fünf Fragen helfen: Wen bedienen wir (und wen nicht)? Was bieten wir an? Wodurch sind wir besser oder anders? Wie verdienen wir Geld? Wie wollen wir wachsen? Ergänzend die Ansoff-Matrix: mehr vom Gleichen im Bestandsmarkt, neue Märkte, neue Produkte oder beides (riskant).
+
+Frag auch nach: SWOT-Analyse, Geschäftsmodell.`,
+'Führung und Ziele':`Vertiefung: Gute Führung braucht klare Erwartungen, regelmäßiges Feedback und Vertrauen. Ein einfaches Muster für Gespräche: Beobachtung nennen, Wirkung erklären, Wunsch formulieren. Bei OKR legst du ein Ziel fest (z. B. „Beliebtester Anbieter in der Stadt werden“) und 2 bis 4 messbare Ergebnisse dazu, etwa „30 neue Bewertungen“. Überprüfe sie im Quartal.
+
+Frag auch nach: Personal und Motivation, Organisation.`,
+'Organisation':`Vertiefung: Wichtig sind drei Dinge: klare Zuständigkeiten (wer entscheidet was?), kurze Kommunikationswege und dokumentierte Abläufe. Schreibe wiederkehrende Aufgaben als Checkliste auf. So kannst du später delegieren und Fehler sinken. Faustregel: Wenn eine Aufgabe mehr als dreimal gemacht wird, lohnt sich ein festgehaltener Prozess.
+
+Frag auch nach: Mitarbeiter einstellen, Zeitmanagement und Tools.`,
+'Personal und Motivation':`Vertiefung: Der Personalprozess: Bedarf klären, Stelle beschreiben, Bewerber suchen, Gespräche führen, Vertrag, Einarbeitung, Entwicklung. Ein guter Onboarding-Plan für die ersten 4 Wochen senkt Fehleinstellungen deutlich. Motivation steigt durch Autonomie, Können und Sinn. Bezahlt wird fair und nachvollziehbar, damit Gehalt kein Streitthema wird.
+
+Frag auch nach: Mitarbeiter einstellen, Führung.`,
+'Finanzierung':`Vertiefung: Ablauf einer Bankfinanzierung: Businessplan und Finanzplan vorbereiten, Kapitalbedarf berechnen, Sicherheiten klären, mit Hausbank sprechen (Förderkredite laufen oft über sie). Kapitalbedarf = Gründungskosten + Anlaufverluste für 6 bis 12 Monate + Lebenshaltung + Puffer. Vorsicht bei Investoren: Du gibst Anteile und Mitsprache ab. Bootstrapping (aus eigener Kraft wachsen) lässt dir die Kontrolle.
+
+Frag auch nach: Förderung und Beratung, Businessplan.`,
+'Steuern und Buchhaltung':`Vertiefung: Die wichtigsten Pflichten im Alltag: Belege sammeln, Einnahmen und Ausgaben monatlich erfassen, Rechnungen korrekt schreiben, Termine einhalten, Rücklagen bilden. Wer das monatlich erledigt, hat im Jahr weit weniger Stress als bei einem großen Papierstapel im Mai.
+
+Frag auch nach: Umsatzsteuer, Betriebsausgaben, Fristen, Steuerberater.`,
+'Angebot, Nachfrage und Preise':`Vertiefung: Preiselastizität: Reagieren Kunden stark auf Preisänderungen (z. B. austauschbare Produkte), musst du vorsichtiger sein. Bei einzigartigen Angeboten sind höhere Preise oft möglich. Nützlich sind Preisstufen („gut, besser, am besten“): Viele wählen die mittlere Option. Teste Preise in kleinen Schritten und beobachte die Reaktion.
+
+Frag auch nach: Preise und Stundensatz kalkulieren, Marketing.`,
+'Startups und Lean Startup':`Vertiefung: Der Lean-Kreislauf heißt Bauen, Messen, Lernen. Formuliere eine Annahme („Kunden zahlen 20 € monatlich“), teste sie mit minimalem Aufwand (Vorverkauf, Warteliste, Prototyp), prüfe das Ergebnis und entscheide: weitermachen, anpassen (Pivot) oder aufhören. Wichtige Frage: Gibt es einen Product-Market-Fit, also einen Markt, der dein Produkt wirklich haben will?
+
+Frag auch nach: Geschäftsmodell, Finanzierung.`,
+'Produktlebenszyklus und BCG-Matrix':`Vertiefung: Passende Maßnahmen je Phase: Einführung = bekannt machen, Wachstum = Marktanteil sichern, Reife = Kosten senken und Kunden binden, Rückgang = Auslaufen oder Erneuerung planen. Wichtig: Nicht nur von Cash Cows leben. Mit deren Überschüssen solltest du neue Stars und Question Marks aufbauen.
+
+Frag auch nach: Strategie.`,
+'Checkliste nach der Gründung':`Vertiefung: Plane dafür die ersten 4 Wochen: Woche 1 Anmeldung, Finanzamt und Konto. Woche 2 Buchhaltung, Versicherungen, Rechnungsvorlage. Woche 3 Website mit Impressum und Datenschutz, Preise. Woche 4 erste Kunden ansprechen. Lege dir einen Ordner an (digital und analog) für Verträge, Anmeldungen und Belege.`,
+'Gewerbeanmeldung und Freiberufler':`Vertiefung: Bring zur Anmeldung Personalausweis mit, bei Handwerk ggf. Eintragung in die Handwerksrolle, bei erlaubnispflichtigen Gewerben (z. B. Gastronomie, Makler) weitere Genehmigungen. Du gibst Tätigkeit, Standort und Rechtsform an. Wer ein Gewerbe betreibt, zahlt Gewerbesteuer, die Einzelunternehmer mit einem Freibetrag von 24.500 € Gewinn pro Jahr oft kaum spüren.
+
+Frag auch nach: Finanzamt und Steuernummer.`,
+'Finanzamt und Steuernummer':`Vertiefung: Halte für den Fragebogen bereit: Steuer-ID, Angaben zu Tätigkeit und Start, geschätzten Umsatz und Gewinn, Bankverbindung und die Entscheidung zur Kleinunternehmerregelung. Das Finanzamt kann später prüfen (Betriebsprüfung), daher sollten deine Unterlagen immer vollständig sein. Bei Fragen helfen Gründungsberatung und Steuerberater.
+
+Frag auch nach: Umsatzsteuer, Steuerrücklage.`,
+'Umsatzsteuer und Kleinunternehmer':`Vertiefung: Beispiel Regelbesteuerung: Du verkaufst für 1.000 € netto, dazu 190 € Umsatzsteuer, der Kunde zahlt 1.190 €. Du hast 300 € netto eingekauft mit 57 € Vorsteuer. Ans Finanzamt gehen 190 − 57 = 133 €. Als Kleinunternehmer schreibst du „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet“ auf die Rechnung. Wechsel in die Regelbesteuerung ist möglich, du bist dann einige Jahre daran gebunden.
+
+Frag auch nach: Rechnungen schreiben, Fristen.`,
+'Buchhaltung und Belege':`Vertiefung: Gute Routine: einmal pro Woche 30 Minuten Belege ablegen und Kontobewegungen zuordnen. Bewahre Belege digital und unveränderbar auf (GoBD-konform). Trage Einnahmen und Ausgaben nach Zahlungsdatum ein, bei der EÜR gilt das Zuflussprinzip. Für Software gilt: Wähle eine, die Belege per Foto erfasst und Steuerberater-Zugriff erlaubt.
+
+Frag auch nach: Rechnungen schreiben, Betriebsausgaben.`,
+'Rechnungen schreiben':`Vertiefung: Bei Rechnungen bis 250 € brutto reichen vereinfachte Angaben (Kleinbetragsrechnung). Bewahre Rechnungen und Rechnungskopien auf. Für Auslandskunden gelten Sonderregeln bei der Umsatzsteuer, etwa bei Kunden in der EU mit USt-IdNr. Frage dazu im Zweifel das Finanzamt oder einen Steuerberater. Tipp: Eine eigene Vorlage mit allen Pflichtfeldern spart Fehler.
+
+Frag auch nach: Umsatzsteuer, Buchhaltung.`,
+'Geschäftskonto':`Vertiefung: Praktisch sind zwei Unterkonten: ein Hauptkonto für den Betrieb und ein Rücklagenkonto für Steuern. Überweise nach jeder Zahlung automatisch einen festen Prozentsatz auf das Rücklagenkonto. Zahle dir selbst ein festes „Gehalt“ aufs Privatkonto, so behältst du den Überblick.
+
+Frag auch nach: Steuerrücklage, Cashflow.`,
+'Versicherungen':`Vertiefung: Prüfe bei der Haftpflicht die Deckungssumme (mindestens mehrere Millionen Euro), den Umfang (Personen-, Sach- und Vermögensschäden) und die Selbstbeteiligung. Berufsunfähigkeit wird teurer, je älter und kränker du bist, also früh abschließen. Vergleiche über unabhängige Berater oder Makler und lass dir Leistungsausschlüsse nennen.
+
+Frag auch nach: Krankenversicherung und Altersvorsorge.`,
+'Krankenversicherung und Altersvorsorge':`Vertiefung: Bei der gesetzlichen Kasse wird dein Beitrag aus deinem Einkommen berechnet, mit Mindest- und Höchstbeitrag. Ein Krankengeld-Anspruch ist für Selbstständige oft eine Zusatzoption, die du bewusst wählen solltest. Für das Alter gilt: früh und regelmäßig sparen, auch kleine Beträge wirken über Jahre durch Zinseszins.
+
+Frag auch nach: Versicherungen, Steuerrücklage.`,
+'Mitarbeiter einstellen':`Vertiefung: Der Ablauf Schritt für Schritt: Stellenprofil schreiben, Anzeige schalten, Gespräche führen, Referenzen prüfen, Vertrag mit Aufgaben, Arbeitszeit, Vergütung und Probezeit (bis 6 Monate) aufsetzen, Anmeldung bei den Sozialversicherungen, Einarbeitung. Plane Lohnnebenkosten ein: Zum Bruttogehalt kommen als Arbeitgeber etwa 20 % Sozialabgaben dazu.
+
+Frag auch nach: Personal und Motivation, Kosten.`,
+'Impressum, Datenschutz und AGB':`Vertiefung: Prüfe, welche Dienste auf deiner Website laufen (Kontaktformular, Analyse-Tools, Social-Media-Einbindungen, Schriftarten), denn jeder davon kann Daten übertragen und muss in die Datenschutzerklärung. Verwende möglichst datensparsame Lösungen. Bei Newslettern brauchst du eine nachweisbare Einwilligung (Double-Opt-in).
+
+Frag auch nach: Name, Marke und Domain schützen.`,
+'Name, Marke und Domain schützen':`Vertiefung: Gute Namen sind kurz, gut auszusprechen, ohne Verwechslungsgefahr und international unproblematisch. Sichere dir Domain und Social-Media-Namen gleichzeitig. Beschreibende Namen („Schnell Taxi“) lassen sich oft nicht als Marke schützen, erfundene oder ungewöhnliche Namen schon eher.
+
+Frag auch nach: Impressum, Checkliste nach der Gründung.`,
+'Preise und Stundensatz kalkulieren':`Vertiefung: Mit Produkten rechnest du anders: Einkaufspreis plus Gemeinkosten ergibt die Selbstkosten, darauf kommt dein Gewinnaufschlag, dann Umsatzsteuer. Prüfe auch Rabatte: Ein Rabatt von 10 % verlangt oft eine deutlich höhere Verkaufsmenge, damit der Gewinn gleich bleibt. Ein Preis ist auch eine Botschaft, ein zu niedriger Preis kann Qualität infrage stellen.
+
+Frag auch nach: Break-even, Angebot und Nachfrage.`,
+'Steuerrücklage und Vorauszahlungen':`Vertiefung: Beispiel: Du verdienst im Monat 4.000 € Gewinn. Du legst 1.000 € für Steuern beiseite (25 %), dazu die Umsatzsteuer aus den Einnahmen. Wenn im nächsten Jahr der Steuerbescheid kommt, ist das Geld da. Reicht die Rücklage nicht, kannst du beim Finanzamt Ratenzahlung beantragen, besser ist aber, es gar nicht erst so weit kommen zu lassen.
+
+Frag auch nach: Fristen, Geschäftskonto.`,
+'Wichtige Termine und Fristen':`Vertiefung: Weitere Termine: Gewerbesteuer-Vorauszahlungen zum 15. Februar, 15. Mai, 15. August und 15. November, falls festgesetzt. Bei Verspätung drohen Verspätungs- und Säumniszuschläge. Fristen können auf Antrag verlängert werden, am besten vor Ablauf. Eine Dauerfristverlängerung für die Umsatzsteuer-Voranmeldung verschiebt den Termin um einen Monat.
+
+Frag auch nach: Umsatzsteuer, Steuerberater.`,
+'Betriebsausgaben und Absetzen':`Vertiefung: Gemischte Ausgaben (z. B. Handy oder Auto, privat und beruflich) musst du aufteilen. Für Firmenwagen gelten besondere Regeln, bei Privatnutzung etwa die 1-Prozent-Regel oder ein Fahrtenbuch. Wichtig: Betrieblicher Anlass dokumentieren, etwa bei Bewirtung, Name der Gäste und Anlass auf dem Beleg.
+
+Frag auch nach: Buchhaltung und Belege, Steuerberater.`,
+'Steuerberater':`Vertiefung: Worauf du bei der Auswahl achten kannst: Erfahrung mit deiner Branche, verständliche Erklärungen, feste Ansprechperson, digitale Zusammenarbeit und ein schriftliches Angebot. Bereite deine Belege gut vor, dann wird es günstiger. Für einen Neustart ist ein Erstgespräch zur Rechtsform und Steuerplanung besonders hilfreich.
+
+Frag auch nach: Buchhaltung und Belege, Fristen.`,
+'Erste Kunden gewinnen':`Vertiefung: Ein bewährtes Vorgehen für die ersten 30 Tage: Schreibe 30 Personen aus deinem Umfeld persönlich an, die zu deiner Zielgruppe passen oder jemanden kennen. Biete ein klares Einstiegsangebot (z. B. Erstgespräch, Probeprojekt). Frage jeden zufriedenen Kunden nach einer Empfehlung und einer Bewertung. Notiere, welcher Weg Kunden bringt, und konzentriere dich darauf.
+
+Frag auch nach: Marketing, Vertrieb.`,
+'Förderung und Beratung':`Vertiefung: Gründungsberatung wird in vielen Bundesländern bezuschusst. Bereite für das Gespräch vor: Idee in einem Absatz, geplante Zahlen, Fragen. Bei KfW-Krediten stellst du den Antrag über deine Hausbank, bevor du das Vorhaben beginnst. Lass dir Fördermöglichkeiten auch von der Wirtschaftsförderung deiner Stadt nennen.
+
+Frag auch nach: Finanzierung, Businessplan.`,
+'Zeitmanagement und Tools':`Vertiefung: Methoden: Die Eisenhower-Matrix sortiert Aufgaben nach wichtig und dringend. Zeitblöcke schützen konzentriertes Arbeiten. Die Wochenplanung am Freitag spart Montagsstress. Plane Puffer ein, denn Aufgaben dauern meist länger als gedacht. Und plane bewusst Pausen und freie Tage ein, sonst leidet langfristig die Leistung.
+
+Frag auch nach: Organisation, Häufige Anfängerfehler.`,
+'Häufige Anfängerfehler':`Vertiefung: Die Ursachen sind meist dieselben: fehlender Überblick über Zahlen und zu wenig Zeit für Kunden. Gegenmittel: Einmal im Monat 1 Stunde „Zahlen-Termin“ (Einnahmen, Ausgaben, Rücklage, offene Rechnungen) und jede Woche feste Zeit für Kundengewinnung.
+
+Frag auch nach: Checkliste nach der Gründung, Cashflow.`
+};
+const nrm=s=>' '+s.toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/[^a-z0-9]+/g,' ')+' ';
+KB.forEach(t=>t[3]=t[1].map(k=>nrm(k).slice(0,-1)));
+function answer(text){
+  const qn=nrm(text);
+  if(/ themen | uebersicht | hilfe | was kannst du /.test(qn))return 'Ich kenne diese Themen:\n\n'+KB.map(t=>'• '+t[0]).join('\n')+'\n\nFrag einfach nach einem davon, zum Beispiel „Erkläre mir den Break-even“.';
+  let best=null,bs=0;
+  KB.forEach(t=>{const s=t[3].filter(k=>qn.includes(k)).length;if(s>bs){bs=s;best=t}});
+  if(best)return best[2]+(EXTRA[best[0]]?'\n\n'+EXTRA[best[0]]:'');
+  if(/ hallo | hi | hey | guten | moin /.test(qn))return 'Hallo! Schön, dass du da bist. Welches Business-Thema interessiert dich? Tippe „Themen“ für eine Übersicht.';
+  if(/ danke | dankeschon /.test(qn))return 'Gern geschehen! Frag mich jederzeit weiter.';
+  return 'Dazu habe ich noch keinen Eintrag. Ich beantworte Fragen zu diesen Themen:\n\n'+KB.map(t=>'• '+t[0]).join('\n')+'\n\nVersuch es mit einem dieser Stichwörter.';
+}
+const KEY='kontor-chats-v1';
+let chats=[],cur=null,busy=false,sample=null;
+try{chats=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(chats))chats=[]}catch(e){chats=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(chats.slice(0,50)))}catch(e){}}
+const SYS="Du bist Kontor, ein freundlicher, präziser Lehrer für Unternehmenswissenschaften und Betriebswirtschaft (Geschäftsmodelle, Gründung, Businessplan, Finanzen, Rechnungswesen, Controlling, Marketing, Vertrieb, Strategie, Management, Organisation, Personal, Volkswirtschaft-Grundlagen). Antworte auf Deutsch wie in einem Messenger: klar, kompakt, in kurzen Absätzen, mit einem konkreten Beispiel und wo passend einer Merkregel oder Formel. Keine Markdown-Sonderzeichen wie Sternchen oder Rauten. Bei Fragen außerhalb von Business sag kurz, dass du darauf spezialisiert bist, und hilf wenn möglich trotzdem knapp. Keine Rechts- oder Steuerberatung, weise bei Bedarf darauf hin.";
+const hhmm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+function dayLabel(t){const d=new Date(t),n=new Date(),s=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),diff=Math.round((s(n)-s(d))/864e5);return diff===0?'Heute':diff===1?'Gestern':d.toLocaleDateString('de-DE',{day:'numeric',month:'short'})}
+function render(el,t){el.textContent='';t.split(/\n{2,}/).forEach(p=>{const e=document.createElement('p');e.textContent=p;el.appendChild(e)})}
+function add(role,t,time,withName){
+  const d=document.createElement('div');d.className='msg '+role;
+  if(withName){const w=document.createElement('span');w.className='who';w.textContent='Kontor';d.appendChild(w)}
+  const body=document.createElement('div');render(body,t);d.appendChild(body);
+  const m=document.createElement('div');m.className='meta';m.textContent=hhmm(time||Date.now());
+  if(role==='me')m.insertAdjacentHTML('beforeend','<svg><use href="#tick"/></svg>');
+  d.appendChild(m);log.appendChild(d);chat.scrollTop=chat.scrollHeight;return body}
+function typing(){const d=document.createElement('div');d.className='msg ai';d.innerHTML='<div class="dots"><i></i><i></i><i></i></div>';log.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function renderList(){
+  list.textContent='';
+  if(!chats.length){const e=document.createElement('div');e.className='empty';e.textContent='Noch keine Chats. Stell Kontor eine Frage!';list.appendChild(e);return}
+  [...chats].sort((a,b)=>b.updated-a.updated).forEach(c=>{
+    const it=document.createElement('div');it.className='item'+(c===cur?' on':'');
+    const tx=document.createElement('div');tx.className='tx';
+    const ti=document.createElement('span');ti.className='ti';ti.textContent=c.title;
+    const sb=document.createElement('span');sb.className='sub';const last=c.msgs[c.msgs.length-1];sb.textContent=dayLabel(c.updated)+' · '+(last?last.content.replace(/\s+/g,' ').slice(0,40):'');
+    tx.append(ti,sb);
+    const del=document.createElement('button');del.className='del';del.type='button';del.title='Chat löschen';del.textContent='×';
+    del.onclick=ev=>{ev.stopPropagation();if(busy)return;chats=chats.filter(x=>x!==c);save();if(c===cur)newChat();else renderList()};
+    it.append(tx,del);it.onclick=()=>{if(!busy){openChat(c);closeMenu()}};list.appendChild(it)})}
+function welcome(){
+  const day=document.createElement('div');day.className='day';day.textContent='Heute';log.appendChild(day);
+  add('ai','Hallo! Ich bin Kontor, dein Assistent für Unternehmenswissenschaften.\n\nIch erkläre dir, wie ein Business funktioniert: von Geschäftsmodell und Gründung über Finanzen und Marketing bis zu Strategie und Führung.\n\nWomit fangen wir an? Tippe „Themen“, um alles zu sehen, was ich weiß.',Date.now(),true);
+  const qk=document.createElement('div');qk.className='quick';
+  ['Wie funktioniert ein Geschäftsmodell?','Was muss ich nach der Gründung tun?','Was ist eine SWOT-Analyse?','Wie schreibe ich einen Businessplan?','Was bedeutet Break-even?','Was sind die 4 Ps im Marketing?','Themen'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>ask(t);qk.appendChild(b)});
+  log.appendChild(qk)}
+function openChat(c){
+  cur=c;log.innerHTML='';
+  if(!c||!c.msgs.length)welcome();
+  else{let lastDay='';c.msgs.forEach(m=>{const dl=dayLabel(m.t);if(dl!==lastDay){lastDay=dl;const d=document.createElement('div');d.className='day';d.textContent=dl;log.appendChild(d)}add(m.role==='user'?'me':'ai',m.content,m.t,m.role!=='user')})}
+  renderList();chat.scrollTop=chat.scrollHeight}
+function newChat(){if(busy)return;cur=null;openChat(null);closeMenu();q.focus()}
+function closeMenu(){document.body.classList.remove('open')}
+async function ask(text){
+  text=text.trim();if(busy||!text)return;busy=true;send.disabled=true;
+  if(!cur){cur={id:Date.now(),title:text.slice(0,48),updated:Date.now(),msgs:[]};chats.unshift(cur)}
+  document.querySelectorAll('.quick').forEach(e=>e.remove());
+  const now=Date.now();cur.msgs.push({role:'user',content:text,t:now});cur.updated=now;save();renderList();
+  add('me',text,now);q.value='';q.style.height='auto';
+  st.textContent='schreibt…';document.body.classList.add('busy');const dots=typing();let bubble=null;const mine=cur;
+  try{
+    await new Promise(res=>setTimeout(res,500+Math.random()*500));
+    const r={text:answer(text)};
+    dots.remove();bubble=add('ai','',Date.now(),true);
+    render(bubble,r.text);const t2=Date.now();mine.msgs.push({role:'assistant',content:r.text,t:t2});mine.updated=t2;save();
+  }catch(e){
+    dots.remove();mine.msgs.pop();save();
+    add('ai',e&&e.code==='not_granted'?'Zugriff wurde nicht erlaubt. Lade die Seite neu und bestätige die Anfrage.':e&&e.code==='rate_limited'?'Gerade zu viele Anfragen. Versuche es gleich noch einmal.':'Das hat leider nicht geklappt. Bitte versuche es erneut.',Date.now(),true);
+  }
+  renderList();document.body.classList.remove('busy');st.textContent='online · deine Business-KI';busy=false;send.disabled=false;q.focus();
+}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();ask(q.value)});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(q.value)}});
+q.addEventListener('input',()=>{q.style.height='auto';q.style.height=q.scrollHeight+'px'});
+document.getElementById('new').onclick=newChat;
+document.getElementById('menu').onclick=()=>document.body.classList.add('open');
+document.getElementById('scrim').onclick=closeMenu;
+openChat(null);
+</script>
+</body>
+</html>
